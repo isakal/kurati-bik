@@ -25,8 +25,10 @@ def test_debug_writes_files(tmp_path, monkeypatch, fake_pose):
     out = tmp_path / "cards"
     result = runner.invoke(app, ["make", str(photo), "--out", str(out), "--debug"])
     assert result.exit_code == 0, result.output
-    assert (out / "debug_pose.png").exists()
-    assert (out / "debug_mask.png").exists()
+    for name in ("debug_pose.png", "debug_mask.png", "debug_parts.png"):
+        assert (out / name).exists()
+    # The fake pose has random joints, so only check that the cut-out folder is there.
+    assert (out / "cutouts").is_dir()
 
 
 def test_no_person_message(tmp_path, monkeypatch):

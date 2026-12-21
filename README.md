@@ -35,6 +35,8 @@ This writes five cards to `cards/`: `head.png`, `left_arm.png`, `right_arm.png`,
 | `--out`, `-o` | Folder to write into (default `cards/`) |
 | `--parts`, `-p` | Only some cards, for example `--parts head,left_arm` |
 | `--style` | Photo filter for the art: `none` (default), `duotone` or `comic` |
+| `--foil` | Shiny card names: `none` (default), `gold` or `rainbow` |
+| `--sheet` | Also write `sheet.png`: all the cards laid out as the whole figure (arms beside the head, legs below) |
 | `--format`, `-f` | `png` (default) or `jpg` |
 | `--mirror` | Use the picture's left and right instead of your friend's own |
 | `--debug` | Also write `debug_pose.png` (skeleton), `debug_mask.png` (cut-out mask), `debug_parts.png` (each body part in its own colour) and the raw cut-outs in `cutouts/` |

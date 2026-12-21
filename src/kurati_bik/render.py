@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import colorsys
 import json
 import math
 from functools import cache
@@ -44,13 +45,50 @@ def _font(name: str, size: int, weight: str | None = None) -> ImageFont.FreeType
     return font
 
 
+FOILS = ("none", "gold", "rainbow")
+
+
+def _foil_fill(size: tuple[int, int], foil: str) -> Image.Image:
+    """A shiny gradient to fill the card name with."""
+    width, height = size
+    strip = Image.new("RGB", (width, 1))
+    px = strip.load()
+    for x in range(width):
+        t = x / max(1, width - 1)
+        if foil == "gold":
+            # Gold that brightens and dims across the name, like light on foil.
+            shine = 0.5 + 0.5 * math.cos(t * math.pi * 3)
+            px[x, 0] = (int(150 + 105 * shine), int(105 + 115 * shine), int(25 + 90 * shine))
+        else:
+            hue = (t * 1.2) % 1.0
+            r, g, b = colorsys.hsv_to_rgb(hue, 0.55, 1.0)
+            px[x, 0] = (int(r * 255), int(g * 255), int(b * 255))
+    return strip.resize((width, height))
+
+
 def _fit_line(
-    draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, width: int
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    width: int,
+    foil: str = "none",
 ) -> Image.Image:
     """Render one line; if it's too wide, squeeze it horizontally like real card names."""
     left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
-    line = Image.new("RGBA", (right - left + 4, bottom - top + 4), (0, 0, 0, 0))
-    ImageDraw.Draw(line).text((2 - left, 2 - top), text, font=font, fill=TEXT_COLOUR)
+    size = (right - left + 4, bottom - top + 4)
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).text((2 - left, 2 - top), text, font=font, fill=255)
+    if foil == "none":
+        line = Image.new("RGBA", size, TEXT_COLOUR + (0,))
+        line.putalpha(mask)
+    else:
+        # Foil letters with a thin dark edge so they stay readable on the frame.
+        edge = mask.filter(ImageFilter.MaxFilter(3))
+        line = Image.new("RGBA", size, (30, 20, 10, 0))
+        line.putalpha(edge)
+        shiny = _foil_fill(size, foil).convert("RGBA")
+        shiny.putalpha(mask)
+        line.alpha_composite(shiny)
     if line.width > width:
         line = line.resize((width, line.height), Image.Resampling.LANCZOS)
     return line
@@ -175,15 +213,22 @@ def _draw_attribute(card: Image.Image) -> None:
     draw.ellipse([cx - r * 0.55, cy - r * 1.05, cx + r * 1.25, cy + r * 0.75], fill=(70, 25, 110))
 
 
-def render_card(cutout: Image.Image, text: CardText, number: int = 1) -> Image.Image:
-    """Return the finished card as an RGBA image at the template size."""
+def render_card(
+    cutout: Image.Image, text: CardText, number: int = 1, foil: str = "none"
+) -> Image.Image:
+    """Return the finished card as an RGBA image at the template size.
+
+    foil is "none", "gold" or "rainbow" and colours the card name.
+    """
+    if foil not in FOILS:
+        raise ValueError(f"Unknown foil {foil!r}; pick one of {', '.join(FOILS)}")
     card = _frame(text.frame).copy()
     _place_art(card, cutout)
     draw = ImageDraw.Draw(card)
 
     # Name.
     left, top, right, bottom = _box("name")
-    title = _fit_line(draw, text.title, _font("Cinzel", 50, "Bold"), right - left)
+    title = _fit_line(draw, text.title, _font("Cinzel", 50, "Bold"), right - left, foil)
     card.alpha_composite(title, (left, top + (bottom - top - title.height) // 2))
 
     _draw_attribute(card)
@@ -215,3 +260,35 @@ def render_card(cutout: Image.Image, text: CardText, number: int = 1) -> Image.I
         anchor="rm",
     )
     return card
+
+
+# Where each card goes on the sheet, in card-sized cells. The friend faces the
+# viewer, so their right arm and leg are on the left of the picture.
+SHEET_CELLS: dict[str, tuple[float, float]] = {
+    "right_arm": (0, 0),
+    "head": (1, 0),
+    "left_arm": (2, 0),
+    "right_leg": (0.5, 1),
+    "left_leg": (1.5, 1),
+}
+
+
+def render_sheet(cards: dict[str, Image.Image], scale: float = 0.5) -> Image.Image:
+    """Lay the cards out as the whole figure on one image."""
+    card_w, card_h = _template()["size"]
+    w, h = round(card_w * scale), round(card_h * scale)
+    gap = round(30 * scale)
+    width = 3 * w + 4 * gap
+    height = 2 * h + 3 * gap
+    sheet = _art_background((width, height)).convert("RGBA")
+    for part, card in cards.items():
+        col, row = SHEET_CELLS[part]
+        x = round(gap + col * (w + gap))
+        y = round(gap + row * (h + gap))
+        small = card.resize((w, h), Image.Resampling.LANCZOS)
+        shadow = Image.new("RGBA", (w + 2 * gap, h + 2 * gap), (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).rectangle([gap, gap, gap + w, gap + h], fill=(0, 0, 0, 150))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(gap / 3))
+        sheet.alpha_composite(shadow, (x - gap + 6, y - gap + 8))
+        sheet.alpha_composite(small, (x, y))
+    return sheet

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from pathlib import Path
 
 import typer
@@ -30,6 +31,32 @@ def main(
     pass
 
 
+class ImageFormat(str, Enum):
+    png = "png"
+    jpg = "jpg"
+
+
+class Style(str, Enum):
+    none = "none"
+    duotone = "duotone"
+    comic = "comic"
+
+
+PART_HELP = "head, left_arm, right_arm, left_leg, right_leg"
+
+
+def _parse_parts(value: str | None) -> list[str]:
+    from .parts import PART_NAMES
+
+    if not value:
+        return list(PART_NAMES)
+    parts = [p.strip().replace("-", "_") for p in value.split(",") if p.strip()]
+    unknown = [p for p in parts if p not in PART_NAMES]
+    if unknown:
+        raise typer.BadParameter(f"unknown part {', '.join(unknown)}; pick from {PART_HELP}")
+    return [p for p in PART_NAMES if p in parts]
+
+
 @app.command()
 def make(
     photo: Path = typer.Argument(
@@ -38,6 +65,13 @@ def make(
     out: Path = typer.Option(Path("cards"), "--out", "-o", help="Folder to write into."),
     name: str | None = typer.Option(
         None, "--name", "-n", help="Friend's name on the cards (default: the photo's file name)."
+    ),
+    parts: str | None = typer.Option(
+        None, "--parts", "-p", help=f"Only these parts, comma-separated: {PART_HELP}."
+    ),
+    style: Style = typer.Option(Style.none, "--style", help="Photo filter for the art."),
+    image_format: ImageFormat = typer.Option(
+        ImageFormat.png, "--format", "-f", help="File type of the cards."
     ),
     mirror: bool = typer.Option(
         False,
@@ -55,10 +89,12 @@ def make(
     from .parts import PART_NAMES, cut_parts, part_map
     from .pose import PoseError, detect_pose, load_image
     from .render import render_card
+    from .styles import apply_style
     from .texts import card_text
 
-    image = load_image(photo)
+    wanted = _parse_parts(parts)
     try:
+        image = load_image(photo)
         pose = detect_pose(image)
     except PoseError as err:
         typer.secho(str(err), fg=typer.colors.RED, err=True)
@@ -74,7 +110,7 @@ def make(
     cutouts, problems = cut_parts(image, pose, mirror=mirror)
     friend = name or _name_from_file(photo)
     written = 0
-    for number, part in enumerate(PART_NAMES, start=1):
+    for part in wanted:
         if part not in cutouts:
             typer.secho(f"Skipped {part}: {problems[part]}", fg=typer.colors.YELLOW, err=True)
             continue
@@ -82,10 +118,24 @@ def make(
             cutout_dir = out / "cutouts"
             cutout_dir.mkdir(exist_ok=True)
             cutouts[part].image.save(cutout_dir / f"{part}.png")
-        card = render_card(cutouts[part].image, card_text(part, friend), number)
-        card.save(out / f"{part}.png")
+        art = apply_style(cutouts[part].image, style.value)
+        number = PART_NAMES.index(part) + 1
+        card = render_card(art, card_text(part, friend), number)
+        path = out / f"{part}.{image_format.value}"
+        if image_format is ImageFormat.jpg:
+            card.convert("RGB").save(path, quality=92)
+        else:
+            card.save(path)
         written += 1
-    typer.echo(f"Wrote {written} of 5 cards for {friend} to {out}")
+
+    typer.echo(f"Wrote {written} of {len(wanted)} cards for {friend} to {out}")
+    if written < len(wanted):
+        typer.secho(
+            "Tip: use a photo of one person, full body, facing the camera, "
+            "with arms a little away from the body.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
     if not written:
         raise typer.Exit(1)
 

@@ -6,13 +6,18 @@ Turn a photo of a friend into five trading cards: head, left arm, right arm, lef
 
 ## Install
 
-Needs Python 3.12 or newer and [uv](https://docs.astral.sh/uv/).
+Needs Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) (`brew install uv` on a Mac).
+
+To use it as a command anywhere on your machine:
 
 ```sh
-uv sync
+uv tool install git+ssh://git@github.com/isakal/kurati-bik.git
+exodia make friend.jpg --name Marko
 ```
 
-The first run downloads the pose model (about 9 MB) into `~/.cache/kurati-bik/`. Set `KURATI_BIK_CACHE` to use another folder.
+To work on the code instead, clone the repo and run `uv sync`, then use `uv run exodia ...`.
+
+The first run downloads the pose model (about 9 MB) into `~/.cache/kurati-bik/`. Set `KURATI_BIK_CACHE` to use another folder. iPhone HEIC photos work as well as JPEG and PNG.
 
 ## Use
 
@@ -28,8 +33,13 @@ This writes five cards to `cards/`: `head.png`, `left_arm.png`, `right_arm.png`,
 | --- | --- |
 | `--name`, `-n` | Friend's name on the cards (default: the photo's file name, so `marko_b.jpg` gives "Marko B") |
 | `--out`, `-o` | Folder to write into (default `cards/`) |
+| `--parts`, `-p` | Only some cards, for example `--parts head,left_arm` |
+| `--style` | Photo filter for the art: `none` (default), `duotone` or `comic` |
+| `--format`, `-f` | `png` (default) or `jpg` |
 | `--mirror` | Use the picture's left and right instead of your friend's own |
 | `--debug` | Also write `debug_pose.png` (skeleton), `debug_mask.png` (cut-out mask), `debug_parts.png` (each body part in its own colour) and the raw cut-outs in `cutouts/` |
+
+If a part can't be seen, that card is skipped with a message and a tip for a better photo. The command exits with an error only when no card could be made.
 
 Card names, type lines and text are in `src/kurati_bik/texts.py`.
 

@@ -8,6 +8,7 @@ dependencies = [
     "mediapipe>=0.10.14",
     "numpy>=1.26",
     "pillow>=10.0",
+    "pillow-heif>=0.16",
     "typer>=0.12",
 ]
 

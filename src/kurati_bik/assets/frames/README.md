@@ -1,6 +1,7 @@
 # Card frames
 
-`normal.png` and `effect.png` are the Normal and Effect frames (with the outer card border) from the
+`normal.png` and `effect.png` are the Normal and Effect frames (with the outer card border), and
+`level_star.png` and `attribute_dark.png` are the level star and DARK attribute icon, from the
 "Ultimate High-Quality Yu-Gi-Oh! Series 10 Card Template" by Alixsep (deviantart.com/alixsep),
 used with the author's personal permission for this private project.
 

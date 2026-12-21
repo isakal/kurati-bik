@@ -10,6 +10,7 @@ from importlib import resources
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from . import fonts
 from .texts import CardText
 
 Box = tuple[int, int, int, int]
@@ -34,15 +35,6 @@ def _frame(kind: str) -> Image.Image:
 
 def _box(name: str) -> Box:
     return tuple(_template()["boxes"][name])  # type: ignore[return-value]
-
-
-@cache
-def _font(name: str, size: int, weight: str | None = None) -> ImageFont.FreeTypeFont:
-    path = resources.files("kurati_bik") / "assets" / "fonts" / f"{name}.ttf"
-    font = ImageFont.truetype(str(path), size)
-    if weight:
-        font.set_variation_by_name(weight)
-    return font
 
 
 FOILS = ("none", "gold", "rainbow")
@@ -114,9 +106,9 @@ def _draw_paragraph(card: Image.Image, text: str, box: Box, italic: bool) -> Non
     draw = ImageDraw.Draw(card)
     left, top, right, bottom = box
     width, height = right - left, bottom - top
-    name = "EBGaramond-Italic" if italic else "EBGaramond"
+    role = "lore" if italic else "effect"
     for size in range(30, 11, -1):
-        font = _font(name, size, "Medium Italic" if italic else "Medium")
+        font = fonts.font(role, size)
         lines = _wrap(draw, text, font, width)
         line_height = round(size * 1.08)
         if len(lines) * line_height <= height:
@@ -176,41 +168,26 @@ def _place_art(card: Image.Image, cutout: Image.Image) -> None:
     card.alpha_composite(art, (left, top))
 
 
-def _star(draw: ImageDraw.ImageDraw, cx: float, cy: float, r: float) -> None:
-    """Our own level marker: a dark red gem with a gold four-point sparkle."""
-    hexagon = [
-        (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))
-        for a in range(30, 390, 60)
-    ]
-    draw.polygon(hexagon, fill=(150, 20, 25), outline=(240, 200, 90), width=max(2, round(r / 8)))
-    s = r * 0.7
-    sparkle = []
-    for i in range(8):
-        a = math.radians(i * 45 - 90)
-        rr = s if i % 2 == 0 else s * 0.3
-        sparkle.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-    draw.polygon(sparkle, fill=(255, 220, 110))
+@cache
+def _icon(key: str) -> Image.Image:
+    name = _template()["icons"][key]
+    path = resources.files("kurati_bik") / "assets" / "frames" / name
+    with path.open("rb") as fh:
+        return Image.open(fh).convert("RGBA")
 
 
 def _draw_level(card: Image.Image, level: int) -> None:
+    """Level stars from the template, filled in from the right."""
     left, top, right, bottom = _box("level_row")
-    draw = ImageDraw.Draw(card)
-    size = bottom - top
-    step = 54
+    star = _icon("level_star")
+    step = _template()["icons"]["level_step"]
     for i in range(level):
-        cx = right - size / 2 - i * step
-        _star(draw, cx, top + size / 2, size / 2 - 1)
+        card.alpha_composite(star, (right - star.width - i * step, top))
 
 
 def _draw_attribute(card: Image.Image) -> None:
-    """Our own attribute badge: a violet orb with a gold ring and a white crescent."""
-    left, top, right, bottom = _box("attribute")
-    draw = ImageDraw.Draw(card)
-    draw.ellipse([left, top, right, bottom], fill=(70, 25, 110), outline=(235, 195, 90), width=5)
-    cx, cy = (left + right) / 2, (top + bottom) / 2
-    r = (right - left) * 0.28
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(245, 240, 255))
-    draw.ellipse([cx - r * 0.55, cy - r * 1.05, cx + r * 1.25, cy + r * 0.75], fill=(70, 25, 110))
+    left, top, _right, _bottom = _box("attribute")
+    card.alpha_composite(_icon("attribute"), (left, top))
 
 
 def render_card(
@@ -228,7 +205,7 @@ def render_card(
 
     # Name.
     left, top, right, bottom = _box("name")
-    title = _fit_line(draw, text.title, _font("Cinzel", 50, "Bold"), right - left, foil)
+    title = _fit_line(draw, text.title, fonts.font("name", 56 if fonts.uses_template_fonts() else 50), right - left, foil)
     card.alpha_composite(title, (left, top + (bottom - top - title.height) // 2))
 
     _draw_attribute(card)
@@ -237,13 +214,12 @@ def render_card(
     # Set code under the art, right aligned.
     left, top, right, bottom = _box("set_id")
     code = f"{SET_CODE}-EN{number:03d}"
-    font = _font("Cinzel", 18, "Bold")
-    draw.text((right, top), code, font=font, fill=TEXT_COLOUR, anchor="ra")
+    draw.text((right, top), code, font=fonts.font("small", 18), fill=TEXT_COLOUR, anchor="ra")
 
     # Type line, then the card text under it.
     left, top, right, bottom = _box("type_line")
-    type_font = _font("Cinzel", 25, "Bold")
-    draw.text((left, top), f"[{text.type_line}]", font=type_font, fill=TEXT_COLOUR)
+    type_line = f"[{text.type_line.upper()}]" if fonts.uses_template_fonts() else f"[{text.type_line}]"
+    draw.text((left, top), type_line, font=fonts.font("type_line", 25), fill=TEXT_COLOUR)
     text_box = _box("text")
     _draw_paragraph(card, text.body, text_box, italic=text.frame == "normal")
 
@@ -251,7 +227,7 @@ def render_card(
     left, top, right, bottom = _box("atk_def")
     tl, _, tr, _ = text_box
     draw.line([(tl, top - 6), (tr, top - 6)], fill=TEXT_COLOUR, width=2)
-    stats_font = _font("Cinzel", 26, "Bold")
+    stats_font = fonts.font("label", 28 if fonts.uses_template_fonts() else 26)
     draw.text(
         (right, top + (bottom - top) // 2),
         f"ATK/{text.atk:>5}  DEF/{text.defence:>5}",

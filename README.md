@@ -56,4 +56,8 @@ KURATI_BIK_SAMPLE=photo.jpg uv run pytest -m slow   # also run the real pose mod
 
 See `src/kurati_bik/assets/frames/README.md`. The frames are used with the author's permission. Keep this repository private.
 
-Fonts are Cinzel and EB Garamond (SIL Open Font License), see `src/kurati_bik/assets/fonts/`. The level markers, attribute badge, art background and all card text are our own.
+The level star and DARK attribute icon also come from that template. All card text and the art background are our own.
+
+### Fonts
+
+The template's fonts (Matrix, Stone Serif, Palatino) are commercial, so they are not in this repo. If you install them from the template's `Fonts` folder (select all, double-click, Install), the cards use them automatically. You can also point `KURATI_BIK_FONTS` at that folder instead of installing them. Without them, the cards use the bundled open-licensed Cinzel and EB Garamond (see `src/kurati_bik/assets/fonts/`).

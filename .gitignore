@@ -3,6 +3,8 @@
 *.otf
 *.pfb
 *.pfm
+# ...except the open-licensed fonts the cards are drawn with.
+!src/kurati_bik/assets/fonts/*.ttf
 __pycache__/
 .venv/
 cards/

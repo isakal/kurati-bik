@@ -35,6 +35,8 @@ This writes five cards to `cards/`: `head.png`, `left_arm.png`, `right_arm.png`,
 | `--out`, `-o` | Folder to write into (default `cards/`) |
 | `--parts`, `-p` | Only some cards, for example `--parts head,left_arm` |
 | `--style` | Photo filter for the art: `none` (default), `duotone` or `comic` |
+| `--foil` | Shiny card names: `none` (default), `gold` or `rainbow` |
+| `--sheet` | Also write `sheet.png`: all the cards laid out as the whole figure (arms beside the head, legs below) |
 | `--format`, `-f` | `png` (default) or `jpg` |
 | `--mirror` | Use the picture's left and right instead of your friend's own |
 | `--debug` | Also write `debug_pose.png` (skeleton), `debug_mask.png` (cut-out mask), `debug_parts.png` (each body part in its own colour) and the raw cut-outs in `cutouts/` |
@@ -54,4 +56,8 @@ KURATI_BIK_SAMPLE=photo.jpg uv run pytest -m slow   # also run the real pose mod
 
 See `src/kurati_bik/assets/frames/README.md`. The frames are used with the author's permission. Keep this repository private.
 
-Fonts are Cinzel and EB Garamond (SIL Open Font License), see `src/kurati_bik/assets/fonts/`. The level markers, attribute badge, art background and all card text are our own.
+The level star and DARK attribute icon also come from that template. All card text and the art background are our own.
+
+### Fonts
+
+The template's fonts (Matrix, Stone Serif, Palatino) are commercial, so they are not in this repo. If you install them from the template's `Fonts` folder (select all, double-click, Install), the cards use them automatically. You can also point `KURATI_BIK_FONTS` at that folder instead of installing them. Without them, the cards use the bundled open-licensed Cinzel and EB Garamond (see `src/kurati_bik/assets/fonts/`).

@@ -31,6 +31,12 @@ def main(
     pass
 
 
+class Foil(str, Enum):
+    none = "none"
+    gold = "gold"
+    rainbow = "rainbow"
+
+
 class ImageFormat(str, Enum):
     png = "png"
     jpg = "jpg"
@@ -70,6 +76,10 @@ def make(
         None, "--parts", "-p", help=f"Only these parts, comma-separated: {PART_HELP}."
     ),
     style: Style = typer.Option(Style.none, "--style", help="Photo filter for the art."),
+    foil: Foil = typer.Option(Foil.none, "--foil", help="Shiny foil on the card names."),
+    sheet: bool = typer.Option(
+        False, "--sheet", help="Also save sheet.png with all the cards laid out as the figure."
+    ),
     image_format: ImageFormat = typer.Option(
         ImageFormat.png, "--format", "-f", help="File type of the cards."
     ),
@@ -88,7 +98,7 @@ def make(
     from .debug import draw_debug, draw_parts, mask_image
     from .parts import PART_NAMES, cut_parts, part_map
     from .pose import PoseError, detect_pose, load_image
-    from .render import render_card
+    from .render import render_card, render_sheet
     from .styles import apply_style
     from .texts import card_text
 
@@ -109,7 +119,7 @@ def make(
 
     cutouts, problems = cut_parts(image, pose, mirror=mirror)
     friend = name or _name_from_file(photo)
-    written = 0
+    cards = {}
     for part in wanted:
         if part not in cutouts:
             typer.secho(f"Skipped {part}: {problems[part]}", fg=typer.colors.YELLOW, err=True)
@@ -120,13 +130,13 @@ def make(
             cutouts[part].image.save(cutout_dir / f"{part}.png")
         art = apply_style(cutouts[part].image, style.value)
         number = PART_NAMES.index(part) + 1
-        card = render_card(art, card_text(part, friend), number)
-        path = out / f"{part}.{image_format.value}"
-        if image_format is ImageFormat.jpg:
-            card.convert("RGB").save(path, quality=92)
-        else:
-            card.save(path)
-        written += 1
+        card = render_card(art, card_text(part, friend), number, foil=foil.value)
+        _save(card, out / part, image_format)
+        cards[part] = card
+    written = len(cards)
+    if sheet and cards:
+        _save(render_sheet(cards), out / "sheet", image_format)
+        typer.echo(f"Wrote the sheet to {out / 'sheet'}.{image_format.value}")
 
     typer.echo(f"Wrote {written} of {len(wanted)} cards for {friend} to {out}")
     if written < len(wanted):
@@ -138,6 +148,14 @@ def make(
         )
     if not written:
         raise typer.Exit(1)
+
+
+def _save(image, stem: Path, image_format: ImageFormat) -> None:
+    path = stem.with_suffix(f".{image_format.value}")
+    if image_format is ImageFormat.jpg:
+        image.convert("RGB").save(path, quality=92)
+    else:
+        image.save(path)
 
 
 def _name_from_file(photo: Path) -> str:

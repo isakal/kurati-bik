@@ -118,3 +118,11 @@ def test_not_an_image(tmp_path):
     result = runner.invoke(app, ["make", str(photo)])
     assert result.exit_code == 1
     assert "Can't read notes.jpg as a photo" in result.output
+
+
+def test_sheet_and_foil(tmp_path, monkeypatch):
+    photo = _stick_photo(tmp_path, monkeypatch)
+    out = tmp_path / "cards"
+    result = runner.invoke(app, ["make", str(photo), "-o", str(out), "--sheet", "--foil", "rainbow"])
+    assert result.exit_code == 0, result.output
+    assert (out / "sheet.png").exists()

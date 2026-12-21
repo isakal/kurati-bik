@@ -19,12 +19,18 @@ The first run downloads the pose model (about 9 MB) into `~/.cache/kurati-bik/`.
 The command is `exodia`, with `kurati-bik` as an alias.
 
 ```sh
-uv run exodia make friend.jpg --debug --out cards/
+uv run exodia make friend.jpg --out cards/
 ```
 
-`--debug` writes `debug_pose.png` (joints and skeleton over the photo, one colour per body part) and `debug_mask.png` (the person cut-out mask).
+This writes five transparent PNGs to `cards/cutouts/`: `head.png`, `left_arm.png`, `right_arm.png`, `left_leg.png` and `right_leg.png`. Arms and legs are turned to hang straight down, and the head is levelled. A part that is out of frame or hidden is skipped with a message.
 
-Card rendering comes in milestones 2 and 3.
+| Option | What it does |
+| --- | --- |
+| `--out`, `-o` | Folder to write into (default `cards/`) |
+| `--mirror` | Use the picture's left and right instead of your friend's own |
+| `--debug` | Also write `debug_pose.png` (skeleton), `debug_mask.png` (cut-out mask) and `debug_parts.png` (each body part in its own colour) |
+
+Card frames come in milestone 3.
 
 ## Develop
 

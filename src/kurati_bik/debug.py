@@ -53,5 +53,20 @@ def draw_debug(image: Image.Image, pose: PoseResult) -> Image.Image:
     return out
 
 
+def draw_parts(image: Image.Image, labels: np.ndarray) -> Image.Image:
+    """Colour each body part on top of the photo, using the skeleton colours."""
+    from .parts import LABELS, TORSO
+
+    colours = np.zeros((256, 3), dtype=np.uint8)
+    colours[TORSO] = PART_COLOURS["torso"]
+    for name, label in LABELS.items():
+        colours[label] = PART_COLOURS[name]
+    tint = Image.fromarray(colours[labels])
+    alpha = Image.fromarray(np.where(labels > 0, 150, 0).astype(np.uint8))
+    out = image.convert("RGB").copy()
+    out.paste(tint, mask=alpha)
+    return out
+
+
 def mask_image(pose: PoseResult) -> Image.Image:
     return Image.fromarray(np.asarray(pose.mask, dtype=np.uint8), mode="L")

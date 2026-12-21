@@ -1,0 +1,19 @@
+{
+  "size": [813, 1185],
+  "frames": {
+    "normal": "normal.png",
+    "effect": "effect.png"
+  },
+  "boxes": {
+    "name": [63, 70, 668, 118],
+    "attribute": [680, 56, 754, 130],
+    "level_row": [85, 145, 729, 194],
+    "art": [99, 218, 715, 833],
+    "set_id": [588, 853, 727, 871],
+    "type_line": [66, 893, 313, 921],
+    "text": [65, 925, 750, 1070],
+    "atk_def": [527, 1084, 746, 1107],
+    "serial": [38, 1132, 143, 1150]
+  },
+  "source": "Normal and Effect frame layers plus card border from the Series 10 card template by Alixsep, used with the author's permission"
+}

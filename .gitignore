@@ -1,0 +1,8 @@
+*.psd
+*.ttf
+*.otf
+*.pfb
+*.pfm
+__pycache__/
+.venv/
+cards/

@@ -6,13 +6,19 @@ Give it one full-body photo. It finds the person, cuts them into five pieces and
 
 | You give it this | It finds the body | You get this |
 | :---: | :---: | :---: |
-| <img src="docs/images/example-photo.jpg" width="240" alt="Photo of a table tennis player mid-shot"> | <img src="docs/images/example-pose.jpg" width="240" alt="The same photo with the detected skeleton drawn on top"> | <img src="docs/images/example-head.jpg" width="240" alt="The finished head card"> |
+| <img src="docs/images/example-photo.jpg" width="240" alt="Full-body photo of a person in a shiny tracksuit"> | <img src="docs/images/example-pose.jpg" width="240" alt="The same photo with the detected skeleton drawn on top"> | <img src="docs/images/example-head.jpg" width="240" alt="The finished head card"> |
 
 And with `--sheet`, all five cards laid out as the whole figure:
 
 <p align="center">
   <img src="docs/images/example-sheet.jpg" width="720" alt="All five cards: arms on either side of the head, legs below">
 </p>
+
+It works on action shots too, as long as the arms and legs can be seen:
+
+| Photo | Cards |
+| :---: | :---: |
+| <img src="docs/images/action-photo.jpg" width="240" alt="Table tennis player mid-shot"> | <img src="docs/images/action-sheet.jpg" width="420" alt="The five cards made from the table tennis photo"> |
 
 ---
 
@@ -230,4 +236,4 @@ If you have the template's own fonts (Matrix, Stone Serif, Palatino), install th
 
 ### Example images
 
-The pictures in `docs/images/` were made by running `exodia make --sheet --debug` on the example photo.
+The pictures in `docs/images/` were made by running `exodia make --sheet --debug` on the two example photos: `example-*` from the tracksuit photo and `action-*` from the table tennis photo.

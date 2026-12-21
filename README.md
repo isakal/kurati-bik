@@ -24,14 +24,23 @@ It works on action shots too, as long as the arms and legs can be seen:
 
 ## Contents
 
-- [Quick start](#quick-start)
-- [Install](#install)
-- [Make your first cards](#make-your-first-cards)
-- [Taking a good photo](#taking-a-good-photo)
-- [All the options](#all-the-options)
-- [Troubleshooting](#troubleshooting)
-- [Working on the code](#working-on-the-code)
-- [Credits and licence](#credits-and-licence)
+- [kurati-bik](#kurati-bik)
+  - [Contents](#contents)
+  - [Quick start](#quick-start)
+  - [Install](#install)
+    - [1. Install uv](#1-install-uv)
+    - [2. Install kurati-bik](#2-install-kurati-bik)
+    - [Updating and removing](#updating-and-removing)
+  - [Make your first cards](#make-your-first-cards)
+  - [Taking a good photo](#taking-a-good-photo)
+  - [All the options](#all-the-options)
+    - [Environment variables](#environment-variables)
+  - [Troubleshooting](#troubleshooting)
+  - [Working on the code](#working-on-the-code)
+  - [Credits and licence](#credits-and-licence)
+    - [Card frames](#card-frames)
+    - [Fonts](#fonts)
+    - [Example images](#example-images)
 
 ---
 
@@ -41,8 +50,8 @@ If you already have [uv](https://docs.astral.sh/uv/) and access to this repo:
 
 ```sh
 uv tool install git+ssh://git@github.com/isakal/kurati-bik.git
-exodia make friend.jpg --name Marko
-open cards/        # macOS; on Linux use xdg-open
+
+exodia make friend.jpg --name Ivan
 ```
 
 That's it: five PNG cards in a `cards/` folder.
@@ -92,7 +101,7 @@ uv tool uninstall kurati-bik    # remove it again
 ## Make your first cards
 
 ```sh
-exodia make friend.jpg --name Marko
+exodia make friend.jpg --name Ivan
 ```
 
 The first run downloads the pose model (about 9 MB) into `~/.cache/kurati-bik/`, so it takes a few seconds longer. After that it works offline.
@@ -101,11 +110,11 @@ You get five cards in `cards/`, each 813 × 1185 px:
 
 | File | Card | Frame |
 | --- | --- | --- |
-| `head.png` | Head of Marko | Orange Effect frame, level 3 |
-| `left_arm.png` | Left Arm of Marko | Yellow Normal frame, level 1 |
-| `right_arm.png` | Right Arm of Marko | Yellow Normal frame, level 1 |
-| `left_leg.png` | Left Leg of Marko | Yellow Normal frame, level 1 |
-| `right_leg.png` | Right Leg of Marko | Yellow Normal frame, level 1 |
+| `head.png` | Head of Ivan | Orange Effect frame, level 3 |
+| `left_arm.png` | Left Arm of Ivan | Yellow Normal frame, level 1 |
+| `right_arm.png` | Right Arm of Ivan | Yellow Normal frame, level 1 |
+| `left_leg.png` | Left Leg of Ivan | Yellow Normal frame, level 1 |
+| `right_leg.png` | Right Leg of Ivan | Yellow Normal frame, level 1 |
 
 Arms and legs are turned so they hang straight down, and the head is levelled.
 
@@ -115,13 +124,13 @@ A few more things to try:
 
 ```sh
 # All five cards laid out as one picture, with gold foil names
-exodia make friend.jpg --name Marko --sheet --foil gold
+exodia make friend.jpg --name Ivan --sheet --foil gold
 
 # Only the head, as a JPG, with a comic-book look
 exodia make friend.jpg --parts head --style comic --format jpg
 
 # Put the cards somewhere else
-exodia make friend.jpg --out ~/Desktop/marko-cards
+exodia make friend.jpg --out ~/Desktop/ivan-cards
 ```
 
 ## Taking a good photo
@@ -144,7 +153,7 @@ exodia make PHOTO [OPTIONS]
 
 | Option | What it does | Default |
 | --- | --- | --- |
-| `--name`, `-n` | Friend's name on the cards | The photo's file name (`marko_b.jpg` gives "Marko B") |
+| `--name`, `-n` | Friend's name on the cards | The photo's file name (`ivan_b.jpg` gives "Ivan B") |
 | `--out`, `-o` | Folder to write the cards into | `cards/` |
 | `--parts`, `-p` | Only make some cards, e.g. `--parts head,left_arm` | All five |
 | `--style` | Photo filter for the art: `none`, `duotone` or `comic` | `none` |

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from . import models
 from .landmarks import NUM_LANDMARKS
@@ -14,6 +14,10 @@ from .landmarks import NUM_LANDMARKS
 
 class PoseError(Exception):
     """A photo we can't turn into cards, with a message meant for the user."""
+
+
+class ImageReadError(PoseError):
+    pass
 
 
 class NoPersonError(PoseError):
@@ -42,10 +46,21 @@ class PoseResult:
 
 
 def load_image(path: str | Path) -> Image.Image:
-    """Open a photo as RGB, applying the phone's EXIF rotation."""
-    image = Image.open(path)
-    image = ImageOps.exif_transpose(image)
-    return image.convert("RGB")
+    """Open a photo as RGB, applying the phone's EXIF rotation. Reads HEIC too."""
+    try:
+        from pillow_heif import register_heif_opener
+
+        register_heif_opener()
+    except ImportError:  # HEIC support is optional
+        pass
+    try:
+        image = Image.open(path)
+        image = ImageOps.exif_transpose(image)
+        return image.convert("RGB")
+    except (UnidentifiedImageError, OSError) as err:
+        raise ImageReadError(
+            f"Can't read {Path(path).name} as a photo. Use a JPEG, PNG or HEIC file."
+        ) from err
 
 
 def detect_pose(image: Image.Image, model_path: str | Path | None = None) -> PoseResult:

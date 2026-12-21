@@ -73,3 +73,48 @@ def test_name_from_file():
 
     assert _name_from_file(Path("marko_beach-2024.jpg")) == "Marko Beach 2024"
     assert _name_from_file(Path("IMG_0042.HEIC")) == "IMG 0042"
+
+
+def _stick_photo(tmp_path, monkeypatch, name="ana.png"):
+    from test_parts import stick_figure
+
+    image, pose = stick_figure()
+    photo = tmp_path / name
+    image.save(photo)
+    monkeypatch.setattr("kurati_bik.pose.detect_pose", lambda img: pose)
+    return photo
+
+
+def test_parts_option(tmp_path, monkeypatch):
+    photo = _stick_photo(tmp_path, monkeypatch)
+    out = tmp_path / "cards"
+    result = runner.invoke(app, ["make", str(photo), "-o", str(out), "--parts", "head,left-arm"])
+    assert result.exit_code == 0, result.output
+    assert sorted(p.name for p in out.iterdir()) == ["head.png", "left_arm.png"]
+
+
+def test_unknown_part(tmp_path, monkeypatch):
+    photo = _stick_photo(tmp_path, monkeypatch)
+    result = runner.invoke(app, ["make", str(photo), "--parts", "tail"])
+    assert result.exit_code == 2
+    assert "unknown part tail" in result.output
+
+
+def test_jpg_format_and_style(tmp_path, monkeypatch):
+    from PIL import Image
+
+    photo = _stick_photo(tmp_path, monkeypatch)
+    out = tmp_path / "cards"
+    args = ["make", str(photo), "-o", str(out), "-p", "head", "-f", "jpg", "--style", "comic"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    with Image.open(out / "head.jpg") as card:
+        assert card.format == "JPEG" and card.size == (813, 1185)
+
+
+def test_not_an_image(tmp_path):
+    photo = tmp_path / "notes.jpg"
+    photo.write_text("definitely not a photo")
+    result = runner.invoke(app, ["make", str(photo)])
+    assert result.exit_code == 1
+    assert "Can't read notes.jpg as a photo" in result.output

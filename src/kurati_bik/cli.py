@@ -36,19 +36,26 @@ def make(
         ..., exists=True, dir_okay=False, readable=True, help="Photo of one person, full body."
     ),
     out: Path = typer.Option(Path("cards"), "--out", "-o", help="Folder to write into."),
+    name: str | None = typer.Option(
+        None, "--name", "-n", help="Friend's name on the cards (default: the photo's file name)."
+    ),
     mirror: bool = typer.Option(
         False,
         "--mirror",
         help="Use the picture's left and right instead of your friend's own left and right.",
     ),
     debug: bool = typer.Option(
-        False, "--debug", help="Also save the joint overlay, person mask and part map."
+        False,
+        "--debug",
+        help="Also save the joint overlay, person mask, part map and raw cut-outs.",
     ),
 ) -> None:
     """Make the five cards from PHOTO."""
     from .debug import draw_debug, draw_parts, mask_image
     from .parts import PART_NAMES, cut_parts, part_map
     from .pose import PoseError, detect_pose, load_image
+    from .render import render_card
+    from .texts import card_text
 
     image = load_image(photo)
     try:
@@ -65,13 +72,25 @@ def make(
         typer.echo(f"Wrote debug_pose.png, debug_mask.png and debug_parts.png to {out}")
 
     cutouts, problems = cut_parts(image, pose, mirror=mirror)
-    cutout_dir = out / "cutouts"
-    cutout_dir.mkdir(exist_ok=True)
-    for name in PART_NAMES:
-        if name in cutouts:
-            cutouts[name].image.save(cutout_dir / f"{name}.png")
-        else:
-            typer.secho(f"Skipped {name}: {problems[name]}", fg=typer.colors.YELLOW, err=True)
-    typer.echo(f"Wrote {len(cutouts)} of 5 cut-outs to {cutout_dir}")
-    if not cutouts:
+    friend = name or _name_from_file(photo)
+    written = 0
+    for number, part in enumerate(PART_NAMES, start=1):
+        if part not in cutouts:
+            typer.secho(f"Skipped {part}: {problems[part]}", fg=typer.colors.YELLOW, err=True)
+            continue
+        if debug:
+            cutout_dir = out / "cutouts"
+            cutout_dir.mkdir(exist_ok=True)
+            cutouts[part].image.save(cutout_dir / f"{part}.png")
+        card = render_card(cutouts[part].image, card_text(part, friend), number)
+        card.save(out / f"{part}.png")
+        written += 1
+    typer.echo(f"Wrote {written} of 5 cards for {friend} to {out}")
+    if not written:
         raise typer.Exit(1)
+
+
+def _name_from_file(photo: Path) -> str:
+    """'marko_beach-2024.jpg' -> 'Marko Beach 2024'."""
+    words = photo.stem.replace("_", " ").replace("-", " ").split()
+    return " ".join(w[:1].upper() + w[1:] for w in words) or "Friend"
